@@ -22,6 +22,7 @@ import { rulesOf } from "./houseRules";
 import { NumKeyMap } from "./numKey";
 import { hasKeyword, isFlying, profileOf } from "./profile";
 import type { AccessPoint, Elevation, GameState, Model, PlayerId, Terrain, Unit, Vec } from "./types";
+import * as dm from "./dmath";
 
 const EPS = 1e-6;
 /** Extra distance it costs to climb a ladder or jump up/down a level. */
@@ -381,7 +382,7 @@ export function difficultExtra(s: GameState, a: Vec, b: Vec, elevation: Elevatio
 
 const NODE_MARGIN = 0.15;
 /** Enemy waypoints sit on a hexagon around the base: this far out per inch of clearance. */
-const HEX_K = 1 / Math.cos(Math.PI / 6);
+const HEX_K = 1 / dm.cos(Math.PI / 6);
 
 /**
  * Pathfinding data per terrain list, shared by every state of one game (a new game or edited map
@@ -464,18 +465,18 @@ function cornerNodes(poly: Vec[], r: number): Vec[] {
     const next = poly[(i + 1) % n]!;
     const a = { x: prev.x - v.x, y: prev.y - v.y };
     const b = { x: next.x - v.x, y: next.y - v.y };
-    const la = Math.hypot(a.x, a.y) || 1;
-    const lb = Math.hypot(b.x, b.y) || 1;
+    const la = dm.hypot(a.x, a.y) || 1;
+    const lb = dm.hypot(b.x, b.y) || 1;
     const cross = a.x * b.y - a.y * b.x;
     // Skip reflex corners: only convex corners need waypoints.
     if ((area > 0 && cross > 0) || (area < 0 && cross < 0)) continue;
     const ua = { x: a.x / la, y: a.y / la };
     const ub = { x: b.x / lb, y: b.y / lb };
     const bis = { x: -(ua.x + ub.x), y: -(ua.y + ub.y) };
-    const lbis = Math.hypot(bis.x, bis.y);
+    const lbis = dm.hypot(bis.x, bis.y);
     if (lbis < 1e-6) continue;
-    const half = Math.acos(Math.max(-1, Math.min(1, ua.x * ub.x + ua.y * ub.y))) / 2;
-    const d = (r + NODE_MARGIN) / Math.max(0.2, Math.sin(half));
+    const half = dm.acos(Math.max(-1, Math.min(1, ua.x * ub.x + ua.y * ub.y))) / 2;
+    const d = (r + NODE_MARGIN) / Math.max(0.2, dm.sin(half));
     out.push({ x: v.x + (bis.x / lbis) * d, y: v.y + (bis.y / lbis) * d });
   }
   return out;
@@ -503,7 +504,7 @@ function enemyNodes(levelEnemies: Placed[], r: number): Vec[] {
     const d = (r + e.radius + NODE_MARGIN) * HEX_K;
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
-      out.push({ x: e.pos.x + Math.cos(a) * d, y: e.pos.y + Math.sin(a) * d });
+      out.push({ x: e.pos.x + dm.cos(a) * d, y: e.pos.y + dm.sin(a) * d });
     }
   }
   return out;

@@ -10,6 +10,7 @@ import { aliveModels, AURA_RANGE, onBoard, presenceController, radiusOf, unitByI
 import { freshStatus } from "./supports";
 import { platformAt } from "./terrain";
 import type { EconomyState, Flag, GameEvent, GameState, MissionState, Objective, PlayerId, Unit, Vec } from "./types";
+import * as dm from "./dmath";
 
 const other = (p: PlayerId): PlayerId => (p === 0 ? 1 : 0);
 
@@ -181,7 +182,7 @@ function placeGarrison(s: GameState, p: PlayerId, i: number): number | null {
   const enemyHome = s.objectives.find((o) => o.team === other(p));
   const anchor = forwardObjective(s, p) ?? s.objectives.find((o) => o.team === null);
   if (!anchor) return null;
-  const facing = enemyHome ? Math.atan2(enemyHome.pos.y - anchor.pos.y, enemyHome.pos.x - anchor.pos.x) : 0;
+  const facing = enemyHome ? dm.atan2(enemyHome.pos.y - anchor.pos.y, enemyHome.pos.x - anchor.pos.x) : 0;
   const unit: Unit = {
     uid: `p${p}-garrison-${i}`,
     profileId,
@@ -201,7 +202,7 @@ function placeGarrison(s: GameState, p: PlayerId, i: number): number | null {
       // Fan out either side of the line toward the enemy: 0, +1, -1, +2, -2...
       const step = Math.ceil(k / 2) * (k % 2 ? 1 : -1);
       const a = facing + (step * Math.PI) / 8;
-      const to: Vec = { x: anchor.pos.x + Math.cos(a) * r, y: anchor.pos.y + Math.sin(a) * r };
+      const to: Vec = { x: anchor.pos.x + dm.cos(a) * r, y: anchor.pos.y + dm.sin(a) * r };
       if (to.x < 1 || to.y < 1 || to.x > s.board.width - 1 || to.y > s.board.height - 1) continue;
       const plan = planUnitMove(s, unit, 0, to, { allowance: 0, teleport: true });
       if (typeof plan === "string") continue;

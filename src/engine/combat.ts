@@ -11,6 +11,7 @@ import { rulesOf, STANDARD_RULES, type HouseRules } from "./houseRules";
 import { consumeReaction } from "./reactions";
 import { hasCover, lineOfSight, platformAt } from "./terrain";
 import type { AttackReport, BarrageMarker, EvadeCondition, GameEvent, GameState, Model, Unit, UnitProfile, Vec, Weapon } from "./types";
+import * as dm from "./dmath";
 
 export type AttackKind = AttackReport["kind"];
 
@@ -430,7 +431,7 @@ export function expectedDamage(s: GameState, a: Unit, t: Unit, plan: AttackPlan,
   // Refraction (unused this round) takes 1 off the first unsaved ranged wound: a whole wound for a 1-damage weapon.
   if (!melee && dice > 0 && reacts(t, "refraction") && !t.reactionsUsed.includes("refraction")) {
     const perDie = Math.min(1, unsaved / dice);
-    total -= 1 - (1 - perDie) ** dice;
+    total -= 1 - dm.pow(1 - perDie, dice);
   }
   return Math.max(0, Math.min(cap, total));
 }
@@ -684,8 +685,8 @@ export function scatterShell(s: GameState, a: Unit, weapon: string, aim: Vec, ne
     s.rng = next;
     const angle = v * Math.PI * 2;
     landed = {
-      x: Math.max(0, Math.min(s.board.width, aim.x + Math.cos(angle) * drift)),
-      y: Math.max(0, Math.min(s.board.height, aim.y + Math.sin(angle) * drift)),
+      x: Math.max(0, Math.min(s.board.width, aim.x + dm.cos(angle) * drift)),
+      y: Math.max(0, Math.min(s.board.height, aim.y + dm.sin(angle) * drift)),
     };
   }
   events.push({ type: "scatter", uid: a.uid, weapon, aim, landed, roll, need, drift, spotted });

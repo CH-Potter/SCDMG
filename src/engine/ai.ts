@@ -50,6 +50,7 @@ import {
 } from "./rules";
 import { allPlaced, platformAt, planRoute, type Placed, type Route } from "./terrain";
 import type { AbilityId, BarrageMarker, Command, GameState, Objective, PlayerId, SupportEffect, Unit, Vec } from "./types";
+import * as dm from "./dmath";
 
 const other = (p: PlayerId): PlayerId => (p === 0 ? 1 : 0);
 
@@ -234,7 +235,7 @@ function cargoScore(s: GameState, me: PlayerId): number {
   const m = MISSIONS[s.missionId];
   if (!m) return 0;
   let score = 0;
-  const diag = Math.hypot(s.board.width, s.board.height);
+  const diag = dm.hypot(s.board.width, s.board.height);
   for (const f of s.flags) {
     if (!f.cargo) continue;
     const rule = rulesFor(m, f.team).find((r) => r.kind === "convoy");
@@ -351,7 +352,7 @@ export function evaluate(s: GameState, me: PlayerId): number {
   // Snacks.
   const fvp = flagVp(s);
   if (fvp) {
-    const diag = Math.hypot(s.board.width, s.board.height);
+    const diag = dm.hypot(s.board.width, s.board.height);
     for (const f of s.flags) {
       if (f.cargo) continue;
       const sign = f.team === them ? 1 : -1; // their snack is ours to steal
@@ -747,7 +748,7 @@ function moveCandidates(s: GameState, u: Unit, type: "move" | "advance" | "disen
   const c = centroid(u);
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2 + (u.owner === 1 ? Math.PI : 0);
-    add({ x: c.x + Math.cos(a) * mv * 0.8, y: c.y + Math.sin(a) * mv * 0.8 });
+    add({ x: c.x + dm.cos(a) * mv * 0.8, y: c.y + dm.sin(a) * mv * 0.8 });
   }
   return targets.slice(0, limit).map((t) => ({ cmd: { type, uid: u.uid, leader: nearestTo(t).id, to: t }, bonus: 0, follow: u.uid }));
 }
@@ -981,7 +982,7 @@ function abilityCandidates(s: GameState, u: Unit): Candidate[] {
           const er = profileOf(e).baseRadius + prof.baseRadius;
           for (let i = 0; i < 6; i++) {
             const a = (i / 6) * Math.PI * 2;
-            pts.push({ x: ec.x + Math.cos(a) * (er + 6.6), y: ec.y + Math.sin(a) * (er + 6.6) });
+            pts.push({ x: ec.x + dm.cos(a) * (er + 6.6), y: ec.y + dm.sin(a) * (er + 6.6) });
           }
         }
       }
@@ -2225,7 +2226,7 @@ function anywhereDrops(
   // Offsets in this player's own frame (player 2's board is rotated 180°), so both sides pick mirrored spots.
   const flip = me === 0 ? 1 : -1;
   const around = (c: Vec, r: number, n = 8): Vec[] =>
-    Array.from({ length: n }, (_, i) => ({ x: c.x + flip * Math.cos((i / n) * Math.PI * 2) * r, y: c.y + flip * Math.sin((i / n) * Math.PI * 2) * r }));
+    Array.from({ length: n }, (_, i) => ({ x: c.x + flip * dm.cos((i / n) * Math.PI * 2) * r, y: c.y + flip * dm.sin((i / n) * Math.PI * 2) * r }));
   const out: { uid: string; point: Vec; value: number }[] = [];
   /** The first spot (best first) where the whole unit can actually be set down: not in walls, buildings or other bases. */
   const landing = (u: Unit, spots: Vec[]): Vec | undefined =>

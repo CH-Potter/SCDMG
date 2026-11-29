@@ -7,6 +7,7 @@
 //   combat:   engaged units fight (units that charged fight first)
 //   scoring:  mission scoring and clean-up, then the next round begins
 
+import * as dm from "./dmath";
 import { ABILITIES } from "./data/abilities";
 import { defaultListFor, defaultSupportsFor, SUPPORTS } from "./data/factions";
 import { MERCY_LEAD } from "./constants";
@@ -661,10 +662,10 @@ function planChargeNow(s: GameState, unit: Unit, target: Unit, allowance: number
   let best: UnitMovePlan | null = null;
   let lastErr = "Can't find a path into base contact";
   for (const { am, tm } of pairs) {
-    const base = Math.atan2(am.pos.y - tm.pos.y, am.pos.x - tm.pos.x);
+    const base = dm.atan2(am.pos.y - tm.pos.y, am.pos.x - tm.pos.x);
     for (let i = 0; i < 12; i++) {
       const a = base + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 6);
-      const dest = { x: tm.pos.x + Math.cos(a) * contact, y: tm.pos.y + Math.sin(a) * contact };
+      const dest = { x: tm.pos.x + dm.cos(a) * contact, y: tm.pos.y + dm.sin(a) * contact };
       if (!flying && !isFlying(target) && elevationFor(s, unit, dest) !== tm.elevation) continue;
       const plan = planUnitMove(s, unit, am.id, dest, { allowance, pileIn });
       if (typeof plan === "string") {
@@ -733,7 +734,7 @@ export function planCloseRanks(s: GameState, unit: Unit, target: Unit): { id: nu
     for (const ring of rings) {
       for (let i = 0; i < 16; i++) {
         const a = (i / 16) * Math.PI * 2;
-        const pos = { x: ring.centre.x + Math.cos(a) * ring.r, y: ring.centre.y + Math.sin(a) * ring.r };
+        const pos = { x: ring.centre.x + dm.cos(a) * ring.r, y: ring.centre.y + dm.sin(a) * ring.r };
         const d = dist(m.pos, pos);
         if (d > CLOSE_RANKS_MOVE + 1e-6) continue;
         if (best && (ring.rank > best.rank || (ring.rank === best.rank && d >= best.d))) continue;

@@ -10,6 +10,7 @@ import { hasKeyword, isFlying, profileOf } from "./profile";
 import { aliveModels, ENGAGE_RANGE, engagedWith, onBoard, radiusOf } from "./rules";
 import { allPlaced, checkPlacement, elevationFor, planRoute, terrainCovers, type Placed } from "./terrain";
 import type { Elevation, GameState, Model, Terrain, Unit, Vec } from "./types";
+import * as dm from "./dmath";
 
 export const COHERENCY = 2;
 const EPS = 1e-6;
@@ -116,14 +117,14 @@ export function isStraggler(unit: Unit, m: Model, anchorId?: number): boolean {
  */
 function snugSpots(center: Vec, r: number, toward: Vec, rings = 0): Vec[] {
   const out: Vec[] = [];
-  const a0 = Math.atan2(toward.y - center.y, toward.x - center.x);
+  const a0 = dm.atan2(toward.y - center.y, toward.x - center.x);
   const gaps = rings > 0 ? SNUG_GAPS.slice(0, rings) : SNUG_GAPS.slice(-rings);
   for (const gap of gaps) {
     const d = 2 * r + gap;
     const n = Math.max(6, Math.ceil((2 * Math.PI * d) / Math.max(0.3, r)));
     for (let i = 0; i < n; i++) {
       const a = a0 + (i / n) * Math.PI * 2;
-      out.push({ x: center.x + Math.cos(a) * d, y: center.y + Math.sin(a) * d });
+      out.push({ x: center.x + dm.cos(a) * d, y: center.y + dm.sin(a) * d });
     }
   }
   return out;
@@ -233,7 +234,7 @@ export function planUnitMove(
   // Arriving units form up facing the middle of the board. A fixed compass direction would face a
   // different way for each side (forward for one, backward for the other) and bias deployments.
   const mid = { x: s.board.width / 2, y: s.board.height / 2 };
-  const toMid = Math.hypot(mid.x - to.x, mid.y - to.y);
+  const toMid = dm.hypot(mid.x - to.x, mid.y - to.y);
   const arriveWant = toMid > EPS ? { x: to.x + ((mid.x - to.x) / toMid) * 0.01, y: to.y + ((mid.y - to.y) / toMid) * 0.01 } : to;
   // Ordinary moves, teleports and arrivals spread out and take cover; charges pile in.
   const spread = !opts.pileIn?.length;
@@ -273,7 +274,7 @@ export function planUnitMove(
 function intendedSpot(f: Model, parent: Model, parentAt: Vec, r: number): Vec {
   const dx = f.pos.x - parent.pos.x;
   const dy = f.pos.y - parent.pos.y;
-  const len = Math.hypot(dx, dy);
+  const len = dm.hypot(dx, dy);
   if (len < EPS) return { ...parentAt };
   const k = Math.min(len, 2 * r + TIGHT_GAP) / len;
   return { x: parentAt.x + dx * k, y: parentAt.y + dy * k };
@@ -440,10 +441,10 @@ function findSpot(c: SpotContext, f: Model, want: Vec): Vec | null {
     const d = Math.max(2 * r, pi.radius - ENGAGE_RANGE + 0.25);
     for (const q of pi.points) {
       // Start the ring on the side facing the charger, so it reads the same from either seat.
-      const a0 = Math.atan2(f.pos.y - q.y, f.pos.x - q.x);
+      const a0 = dm.atan2(f.pos.y - q.y, f.pos.x - q.x);
       for (let i = 0; i < 8; i++) {
         const a = a0 + (i / 8) * Math.PI * 2;
-        add(first, { x: q.x + Math.cos(a) * d, y: q.y + Math.sin(a) * d }, false);
+        add(first, { x: q.x + dm.cos(a) * d, y: q.y + dm.sin(a) * d }, false);
       }
     }
   }
@@ -538,7 +539,7 @@ function snapContext(s: GameState, unit: Unit, to: Vec, elev: Elevation, followe
   const aim = threats.length
     ? { x: threats.reduce((a, t) => a + t.pos.x, 0) / threats.length - to.x, y: threats.reduce((a, t) => a + t.pos.y, 0) / threats.length - to.y }
     : { x: s.board.width / 2 - to.x, y: s.board.height / 2 - to.y };
-  const L = Math.hypot(aim.x, aim.y);
+  const L = dm.hypot(aim.x, aim.y);
   const fwd = L > EPS ? { x: aim.x / L, y: aim.y / L } : { x: 0, y: -1 };
   const side = { x: -fwd.y, y: fwd.x };
   const step = 2 * r + LINE_GAP;
@@ -649,7 +650,7 @@ function spotOk(c: SpotContext, f: Model, p: Vec): boolean {
 function nooks(a: Vec, b: Vec, d: number): Vec[] {
   const ab = dist(a, b);
   if (ab < EPS || ab >= 2 * d) return [];
-  const h = Math.sqrt(d * d - (ab / 2) ** 2);
+  const h = Math.sqrt(d * d - (ab / 2) * (ab / 2));
   const mx = (a.x + b.x) / 2;
   const my = (a.y + b.y) / 2;
   const ux = (b.y - a.y) / ab;

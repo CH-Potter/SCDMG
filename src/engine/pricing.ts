@@ -16,6 +16,7 @@
 //   upgrade   ~ cost(with upgrade) - cost(without), at least 1 when it helps
 //   Fizz      ~ CP per round plus the value of each ability's effect, discounted for its CP cost
 
+import * as dm from "./dmath";
 import { addDerivedAbilities } from "./derived";
 import { BLAST_SQUAD } from "./constants";
 import { ABILITIES } from "./data/abilities";
@@ -457,7 +458,7 @@ export function rawUnitValue(p: UnitProfile): UnitParts {
   if (kw.has("flying")) bodyMult *= W.flyingBody;
   if (structure) bodyMult *= W.structureBody;
   if (kw.has("heavy")) bodyMult *= 0.95; // never in cover
-  const body = W.body * Math.pow(wounds, W.bodyExp) * bodyMult;
+  const body = W.body * dm.pow(wounds, W.bodyExp) * bodyMult;
 
   // ----- guns -----
   const flying = kw.has("flying");
@@ -467,7 +468,7 @@ export function rawUnitValue(p: UnitProfile): UnitParts {
   }));
   const rangedList = priced
     .filter((x) => !x.w.melee)
-    .map((x) => ({ ...x, d: x.d * Math.pow(Math.max(1, num(x.w.range, 1)) / 18, W.rangeExp) }));
+    .map((x) => ({ ...x, d: x.d * dm.pow(Math.max(1, num(x.w.range, 1)) / 18, W.rangeExp) }));
   const meleeList = priced.filter((x) => x.w.melee);
   // Melee only pays off if the unit reaches a fight: faster units charge more often, structures wait for it.
   const reach = structure
@@ -492,7 +493,7 @@ export function rawUnitValue(p: UnitProfile): UnitParts {
     impactDmg = weaponDamage(imp, models, { flying }) * W.impact * reach;
   }
   const dmg = rangedDmg + meleeDmg + impactDmg;
-  const guns = dmg > 0 ? W.guns * Math.pow(dmg, W.gunsExp) : 0;
+  const guns = dmg > 0 ? W.guns * dm.pow(dmg, W.gunsExp) : 0;
   // Share the guns ⚙ out between ranged and melee for the ability context.
   const share = (d: number) => (dmg > 0 ? (guns * d) / dmg : 0);
   const bestRanged = rangedList.reduce<(typeof rangedList)[number] | null>(

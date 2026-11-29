@@ -1,6 +1,7 @@
 import { ngon, rect } from "../geometry";
 import type { AccessPoint, Objective, PlayerId, Terrain, Vec } from "../types";
 import type { ModeId } from "./modes";
+import * as dm from "../dmath";
 
 export interface MapDef {
   id: string;
@@ -462,7 +463,7 @@ const BRINEJAW: MapDef = {
  * slightly askew, and splits it in two: squeeze through the 3.6" gaps between the cars, climb over
  * the ore car or a boxcar, or go round the open ends, each of which sits next to one side's pocket.
  */
-const TRAIN_U = { x: 10 / Math.hypot(10, 31), y: 31 / Math.hypot(10, 31) };
+const TRAIN_U = { x: 10 / dm.hypot(10, 31), y: 31 / dm.hypot(10, 31) };
 /** A point in the train's frame: `u` along the track from the centre (south is positive), `v` across it (east is positive). */
 const trainPt = (u: number, v: number): Vec => ({ x: 35 + u * TRAIN_U.x + v * TRAIN_U.y, y: 17.5 + u * TRAIN_U.y - v * TRAIN_U.x });
 const trainQuad = (u0: number, u1: number, v0: number, v1: number): Vec[] => [trainPt(u0, v0), trainPt(u1, v0), trainPt(u1, v1), trainPt(u0, v1)];

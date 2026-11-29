@@ -1,4 +1,5 @@
 import type { Vec } from "./types";
+import * as dm from "./dmath";
 
 const EPS = 1e-9;
 
@@ -173,7 +174,7 @@ export function rect(x: number, y: number, w: number, h: number): Vec[] {
 export function ngon(cx: number, cy: number, r: number, sides = 8): Vec[] {
   return Array.from({ length: sides }, (_, i) => {
     const a = (i / sides) * Math.PI * 2;
-    return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r };
+    return { x: cx + dm.cos(a) * r, y: cy + dm.sin(a) * r };
   });
 }
 
