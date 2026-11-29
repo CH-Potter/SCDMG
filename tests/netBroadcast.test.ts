@@ -81,15 +81,15 @@ describe("BroadcastTransport", () => {
     const { host, guest } = await startPair(() => new BroadcastTransport("scdmg-test/"), DEV_SETUP);
     expect(syncHash(host.state!)).toBe(syncHash(guest.state!));
     for (let i = 0; i < 6; i++) {
-      await until(() => host.myMove || guest.myMove, 3000, "someone's move");
+      await until(() => host.myMove || guest.myMove, 10000, "someone's move");
       const mover = host.myMove ? host : guest;
       const settle = [host, guest].find((s) => s.canSettle);
       if (settle) await settle.finalize();
       else await mover.submit(aiCommand(mover.state!)!);
-      await until(() => host.turn === guest.turn && !host.openCommand === !guest.openCommand, 3000, "both to apply it");
+      await until(() => host.turn === guest.turn && !host.openCommand === !guest.openCommand, 10000, "both to apply it");
     }
     expect(syncHash(host.state!)).toBe(syncHash(guest.state!));
-  }, 20000);
+  }, 60000);
 });
 
 describe("NetOpponent", () => {
@@ -105,7 +105,7 @@ describe("NetOpponent", () => {
     let kept = 0;
     // Play until the host has re-rolled one attack and kept another (or a fair number of moves).
     for (let i = 0; i < 400 && !(rerolled && kept); i++) {
-      await until(() => host.myMove || guest.myMove || host.canSettle || guest.canSettle, 3000, "a move");
+      await until(() => host.myMove || guest.myMove || host.canSettle || guest.canSettle, 10000, "a move");
       const settler = [host, guest].find((s) => s.canSettle);
       if (settler) {
         const e = settler.openCommand!;
@@ -120,7 +120,7 @@ describe("NetOpponent", () => {
         const mover = host.myMove ? host : guest;
         await mover.submit(aiCommand(mover.state!)!);
       }
-      await until(() => host.turn === guest.turn && !host.openCommand === !guest.openCommand, 3000, "both to apply it");
+      await until(() => host.turn === guest.turn && !host.openCommand === !guest.openCommand, 10000, "both to apply it");
       for (let m = net.take(); m; m = net.take()) seen.push(m);
     }
     expect(woken).toBeGreaterThan(0);

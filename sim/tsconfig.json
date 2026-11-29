@@ -2,5 +2,5 @@
   // Type-check the balance sim: npx tsc -p sim
   "extends": "../tsconfig.json",
   "compilerOptions": { "noEmit": true, "types": ["vite/client", "node"] },
-  "include": ["*.ts"]
+  "include": ["*.ts", "browser/*.ts"]
 }

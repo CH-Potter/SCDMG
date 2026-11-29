@@ -141,18 +141,28 @@ Plan:
    - route nodes (`terrain.ts:477–506`);
    - spawn layouts (`scoring.ts:184–204`).
 
-   ECMAScript leaves these "implementation-approximated", so engines may differ in the last bit:
-   - V8 (Chrome, Edge, Electron) and SpiderMonkey (Firefox) both use fdlibm-derived code, so they
-     are very likely to agree.
-   - JavaScriptCore (Safari) may not.
+   ECMAScript leaves these "implementation-approximated", so engines may differ in the last bit.
 
-   A one-ulp difference in a model's position can change a later range check. Mitigations:
-   - the hash catches it, and the host snapshot resyncs;
-   - longer term, round positions written by the reducer to a fixed grid (for example 1e-6"),
-     which makes ulp noise vanish.
+   **Measured 2026-11-29 (step 8, `npm run sim:browser`):** they do, and not only between engines.
+   - Node 22 (V8 12.4) and Chrome 156 (a newer V8) give different bits for `sin`, `cos`, `tan`,
+     `atan`, `atan2`, `asin`, `acos`, `exp`, `log`, `pow` and `cbrt`. Only `sqrt`, `hypot` and `x**2`
+     agreed.
+   - Replaying the 51 golden games, Firefox 161 matched 10 and Chrome 156 matched roughly 2 of the first 10.
+     So two players on different browsers, or different versions of one browser, would desync
+     within a few moves.
 
-   Measure before deciding: run the same command log in Chrome, Firefox and Safari and compare the
-   hashes. The sim's golden files are a ready harness for this.
+   **Fixed:** `src/engine/dmath.ts` has fdlibm's `sin`, `cos`, `atan`, `atan2`, `acos`, `exp`,
+   `log` and `pow` (and `hypot` as `sqrt(x²+y²)`), written with only `+ − × ÷` and `Math.sqrt` /
+   `floor` / `abs`, which IEEE 754 and ECMAScript define exactly, so every engine gets the same
+   bits. The engine uses them everywhere (about 30 call sites, including the AI and unit pricing).
+   `tests/dmath.test.ts` checks their accuracy against `Math`, pins their output bits, and fails if
+   the engine calls `Math`'s transcendental functions or `**` again. The golden games moved in
+   their last bits (44 of 51 changed; one winner changed, a draw became a narrow win).
+
+   The cross-browser check (`sim/browser/`, built and served by `sim/browser.mjs`) replays the
+   golden games in any browser and compares every game's command and state hashes with
+   `sim/golden.json`. `npm run sim:browser -- --build-only` writes one self-contained HTML file to
+   open anywhere, for example in Safari on an iPhone.
 2. **Global registries.** `FACTIONS` (custom factions) and house-rule defaults must be identical on
    both sides. Sending the data and checking the version handles this. `chargeMemo` (`game.ts:614`)
    is a pure cache and is safe.
@@ -610,12 +620,12 @@ browser page. Results are in §8.
 ### Phase 3 (optional, later)
 
 Rematch with swapped seats, spectators (read-only third seat), saved match replays from the command
-log, position quantisation if cross-browser hashes ever disagree.
+log.
 
 ### Risks
 
-1. **Cross-engine floating-point drift** (§1.4): mainly Safari. Detected by hashes, and fixable by
-   quantising positions. Not yet measured.
+1. **Cross-engine floating-point drift** (§1.4): measured and fixed with deterministic maths
+   (`src/engine/dmath.ts`); Chrome and Firefox now match the golden games. Safari still to run.
 2. **Public broker availability and terms.** Two of four failed on test day, and HiveMQ forbids this
    use. Mitigated by the relay for release.
 3. **Controller refactor size.** 140+ seat assumptions in a 2,490-line file, plus UI files. This is

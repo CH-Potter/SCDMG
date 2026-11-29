@@ -42,6 +42,7 @@
     "sim:golden": "node sim/run.mjs --golden",
     "sim:summary": "node sim/summary.mjs",
     "sim:compare": "node sim/compare.mjs",
+    "sim:browser": "node sim/browser.mjs",
     "icons": "node scripts/make-icon.mjs",
     "build:desktop": "tsc --noEmit && vite build --mode desktop",
     "desktop": "npm run build:desktop && electron .",
